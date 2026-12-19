@@ -1,146 +1,74 @@
 package com.ufba.support.controller;
 
+import com.ufba.support.dto.ChamadoRequestDTO;
+import com.ufba.support.dto.ChamadoResponseDTO;
+import com.ufba.support.service.ChamadoService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-//import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.ufba.support.model.Chamado;
-import com.ufba.support.model.Prioridade;
-import com.ufba.support.model.Status;
-import com.ufba.support.repository.ChamadoRepository;
-
 @RestController
-@RequestMapping("chamados")
+@RequestMapping("/chamados")
 public class ChamadoRestController {
 
-    @Autowired
-    private ChamadoRepository chamadoRepository;
+    private final ChamadoService chamadoService;
 
-    //Buscar todos os chamados PRONTO
+    public ChamadoRestController(ChamadoService chamadoService) {
+        this.chamadoService = chamadoService;
+    }
+
     @GetMapping
-    public ResponseEntity<Iterable<Chamado>> buscarTodos(){
-        return ResponseEntity.ok(chamadoRepository.buscarTodos());
+    public ResponseEntity<List<ChamadoResponseDTO>> buscarTodos() {
+        return ResponseEntity.ok(chamadoService.buscarTodos());
     }
 
-    //Buscar chamado por id PRONTO
     @GetMapping("/{id}")
-    public ResponseEntity<Chamado> buscarPorId(@PathVariable Long id){
-        if (id <= 0) {
-
-            return ResponseEntity.badRequest().build();
-
-        } else if (chamadoRepository.buscarPorId(id) == null) {
-
-            return ResponseEntity.notFound().build();
-
-        } else {
-
-            return ResponseEntity.ok(chamadoRepository.buscarPorId(id));
-            
-        }
-
+    public ResponseEntity<ChamadoResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(chamadoService.buscarPorId(id));
     }
 
-    // Filtrar por setor PRONTO
     @GetMapping("/setor")
-    public ResponseEntity<Iterable<Chamado>> buscarPorSetor(@RequestParam String nome){
-
-        var chamadosFiltrados = chamadoRepository.buscarTodos().stream()
-                .filter(chamado -> chamado.getSetor().equalsIgnoreCase(nome))
-                .toList();
-
-        if (chamadosFiltrados.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        } else {
-            return ResponseEntity.ok(chamadosFiltrados);
-        }
-
+    public ResponseEntity<List<ChamadoResponseDTO>> buscarPorSetor(@RequestParam String nome) {
+        return ResponseEntity.ok(chamadoService.buscarPorSetor(nome));
     }
 
-    // Filtrar por prioridade
     @GetMapping("/prioridade")
-    public ResponseEntity<Iterable<Chamado>> buscarPorPrioridade(@RequestParam String nivel){
-
-        Prioridade nivelEnum = Prioridade.valueOf(nivel.toUpperCase());
-
-        var chamadosFiltrados = chamadoRepository.buscarTodos().stream()
-                .filter(chamado -> chamado.getPrioridade().equals(nivelEnum))
-                .toList();
-
-        if (chamadosFiltrados.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        } else {
-            return ResponseEntity.ok(chamadosFiltrados);
-        }
-
+    public ResponseEntity<List<ChamadoResponseDTO>> buscarPorPrioridade(@RequestParam String nivel) {
+        return ResponseEntity.ok(chamadoService.buscarPorPrioridade(nivel));
     }
 
-    // Buscar pelo titulo
-    @GetMapping ("/busca")
-    public ResponseEntity<Iterable<Chamado>> buscarPorTitulo(@RequestParam String texto){
-        var chamadosFiltrados = chamadoRepository.buscarTodos().stream()
-                .filter(chamado -> chamado.getTitulo().toLowerCase().contains(texto.toLowerCase()))
-                .toList();
-
-        if (chamadosFiltrados.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        } else {
-            return ResponseEntity.ok(chamadosFiltrados);
-        }
+    @GetMapping("/busca")
+    public ResponseEntity<List<ChamadoResponseDTO>> buscarPorTitulo(@RequestParam String texto) {
+        return ResponseEntity.ok(chamadoService.buscarPorTitulo(texto));
     }
 
-    // Listar chamados de alta prioridade não resolvidos TESTE
     @GetMapping("/criticos")
-    public ResponseEntity<Iterable<Chamado>> buscarCriticos(){
-        var chamadosFiltrados = chamadoRepository.buscarTodos().stream()
-                .filter(chamado -> chamado.getPrioridade() == Prioridade.ALTA && chamado.getStatus() == Status.ABERTO)
-                .toList();
-
-        if (chamadosFiltrados.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        } else {
-            return ResponseEntity.ok(chamadosFiltrados);
-        }
+    public ResponseEntity<List<ChamadoResponseDTO>> buscarCriticos() {
+        return ResponseEntity.ok(chamadoService.buscarCriticos());
     }
 
-    // Retornar a quantidade de chamados por status EM TESTE
     @GetMapping("/resumo")
-    public ResponseEntity<Map<String, Long>> resumoChamados(){
-        return ResponseEntity.ok(chamadoRepository.resumoChamados());
+    public ResponseEntity<Map<String, Long>> resumoChamados() {
+        return ResponseEntity.ok(chamadoService.resumoChamados());
     }
 
-    // Cadastrar, atualizar e deletar chamados PRONTO
     @PostMapping
-    public ResponseEntity<Chamado> inserir(@RequestBody Chamado chamado){
-        Chamado savedChamado = chamadoRepository.salvar(chamado);
-        
-        return ResponseEntity.created(null).body(savedChamado);
+    public ResponseEntity<ChamadoResponseDTO> inserir(@RequestBody ChamadoRequestDTO dto) {
+        ChamadoResponseDTO criado = chamadoService.inserir(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
-    // Removendo um chamado por ID
+    @PutMapping("/{id}")
+    public ResponseEntity<ChamadoResponseDTO> atualizar(@PathVariable Long id, @RequestBody ChamadoRequestDTO dto) {
+        return ResponseEntity.ok(chamadoService.atualizar(id, dto));
+    }
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable Long id){
-
-        boolean deleted = chamadoRepository.deletarPorId(id);
-        if (deleted) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        chamadoService.deletar(id);
+        return ResponseEntity.noContent().build();
     }
-
-    // @PutMapping("/{id}")
-    // public ResponseEntity<Chamado> atualizar(@PathVariable Long id, @RequestBody Chamado chamado){
-    //     return null;
-    // }
 }
