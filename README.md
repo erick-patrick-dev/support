@@ -1,9 +1,11 @@
-# Sistema de Gerenciamento de Chamados de Suporte Técnico (Support API)
+# Trabalho 02 - Sistema de Gerenciamento de Chamados de Suporte Técnico (Support API)
 
 ## 🛠️ Tecnologias Utilizadas
 - Java 21
 - Spring Boot
 - Maven
+- Hibernate
+- PostgreSQL
 
 ---
 
