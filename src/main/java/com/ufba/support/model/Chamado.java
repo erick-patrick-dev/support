@@ -1,22 +1,23 @@
 package com.ufba.support.model;
 
+import jakarta.persistence.*;
+
+
+@Entity
+@Table(name = "chamados")
 public class Chamado {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String titulo;
     private String solicitante;
     private String setor;
 
+    @Enumerated(EnumType.STRING)
     private Prioridade prioridade;
-    private Status status;
 
-    public Chamado(Long id, String titulo, String solicitante, String setor, Prioridade prioridade, Status status) {
-        this.id = id;
-        this.titulo = titulo;
-        this.solicitante = solicitante;
-        this.setor = setor;
-        this.prioridade = prioridade;
-        this.status = status;
-    }
+    @Enumerated(EnumType.STRING)
+    private Status status;
 
     public Chamado() {
         //
