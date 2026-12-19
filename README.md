@@ -4,24 +4,25 @@
 - Java 21
 - Spring Boot
 - Maven
-- Hibernate
-- PostgreSQL
+- Spring Data JPA / Hibernate
+- PostgreSQL (`meu_projeto`)
 
 ---
 
-## 🔬 1. Análise Técnica 
+## 🔬 1. Análise Técnica
 
 ### - Como o Spring Boot recebe e processa requisições HTTP?
-O Spring Boot utiliza o ecossistema Spring MVC. Quando uma requisição HTTP chega ao servidor embutido (no caso deste trabalho, o Tomcat), o DispatcherServlet intercepta a chamada, analisa a URL e o método HTTP (GET, POST, etc.) e a direciona para o método correspondente mapeado na classe `ChamadoRestController` através de anotações como `@GetMapping`, `@PostMapping`, entre outras.
+O Spring Boot utiliza o ecossistema Spring MVC. Quando uma requisição HTTP chega ao servidor embutido (Tomcat), o `DispatcherServlet` intercepta a chamada, analisa a URL, os parâmetros/corpo e o método HTTP (`GET`, `POST`, `PUT`, `DELETE`) e direciona para o método correspondente mapeado em `ChamadoRestController` por meio de anotações como `@GetMapping`, `@PostMapping`, `@PutMapping` e `@DeleteMapping`.
 
 ### - Qual é a função do Controller na aplicação?
-O `Controller` atua como a camada de entrada (interface) da API. A responsabilidade dele é receber as requisições HTTP enviadas pelo cliente, extrair os parâmetros ou o corpo da requisição, acionar a lógica de negócio (repositório) correspondente e retornar a resposta adequada encapsulada em um objeto `ResponseEntity` (com os status HTTP corretos, como 200, 201 ou 404).
+O `ChamadoRestController` atua como a camada de entrada e saída da API REST. Ele recebe as requisições HTTP, extrai variáveis de caminho (`@PathVariable`), parâmetros de consulta (`@RequestParam`) e o corpo da requisição (`@RequestBody`) no formato de DTOs de entrada, delega o processamento para o `ChamadoService` e devolve a resposta em DTOs de saída encapsulada em `ResponseEntity` com os códigos HTTP adequados (`200`, `201`, `204` e `404`).
 
 ### - Como ocorre a conversão entre objetos Java e JSON?
-Essa conversão é feita automaticamente por uma biblioteca integrada ao Spring Boot chamada **Jackson**. Quando a API retorna um objeto Java em um método REST, o Jackson transforma esse objeto em uma string JSON. Inversamente, quando chega um `POST` com um JSON no corpo (`@RequestBody`), o Jackson converte esse JSON em uma instância da classe Java correspondente (ex: a classe `Chamado`).
+Essa serialização e desserialização é feita automaticamente pelo **Jackson**, biblioteca integrada ao Spring Boot. Quando um endpoint retorna um DTO ou coleção de DTOs em `ResponseEntity`, o Jackson converte esses objetos Java em JSON; quando chega uma requisição com corpo JSON (como em `POST /chamados` e `PUT /chamados/{id}`), o Jackson o converte para o DTO de entrada correspondente. Além disso, o uso de DTOs separa o contrato externo da API da entidade JPA `Chamado` persistida no banco.
 
-### - Por que os chamados cadastrados não permanecem armazenados após reiniciar a aplicação?
-Porque os dados estão sendo armazenados exclusivamente em memória RAM (utilizando a `List<Chamado>` para simular um banco de dados). Como os dados não são enviados para um banco de dados real, quando o processo da aplicação é encerrado ou reiniciado, todo o conteúdo da lista é apagado e o sistema retorna ao estado inicial (com apenas os 10 chamados fictícios cadastrados no construtor).
+### - Como o PostgreSQL e o Hibernate atuam na persistência dos chamados?
+No Trabalho 02, o armazenamento em memória foi substituído pela persistência relacional no **PostgreSQL** (banco `meu_projeto`) por meio do **Spring Data JPA** e do **Hibernate**. A entidade `Chamado` mapeia os atributos (`id`, `titulo`, `solicitante`, `setor`, `prioridade` e `status`) para a tabela no banco, o `ChamadoRepository` (`JpaRepository`) executa as operações e consultas no banco, e o `ChamadoService` coordena as regras de negócio, atualizações e conversões entre entidade e DTOs. Como os registros ficam gravados no PostgreSQL, os chamados — incluindo os cadastros iniciais e as alterações via CRUD — permanecem armazenados mesmo após reiniciar a aplicação.
+
 
 ---
 
@@ -87,3 +88,15 @@ Porque os dados estão sendo armazenados exclusivamente em memória RAM (utiliza
 * **Requisição:** `POST /chamados`
 <img width="1180" height="931" alt="image" src="https://github.com/user-attachments/assets/61c7578b-5477-4448-a841-2eb522319478" />
 <img width="1187" height="925" alt="image" src="https://github.com/user-attachments/assets/fa2d3e26-b07f-4326-a0c8-9926cf364062" />
+
+### Teste 9: Atualizar um chamado existente
+* **Requisição:** PUT /chamados/{id}
+* **Resposta HTTP:** 200 OK (ou 404 Not Found caso o ID não exista)
+<img width="1176" height="801" alt="image" src="https://github.com/user-attachments/assets/a36c7a34-3a04-4466-9311-b9d4f21e4ce4" />
+
+
+### Teste 10: Excluir um chamado
+* **Requisição:** DELETE /chamados/{id}
+* **Resposta HTTP:** 204 No Content (ou 404 Not Found caso o ID não exista)
+<img width="1186" height="834" alt="image" src="https://github.com/user-attachments/assets/8063d91a-7eb5-4e90-9b43-1b9b18489de3" />
+
